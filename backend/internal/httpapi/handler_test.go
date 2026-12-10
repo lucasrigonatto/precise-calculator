@@ -36,6 +36,9 @@ func TestHealthAndRoot(t *testing.T) {
 	if rec.Code != http.StatusMethodNotAllowed || errorCode(t, rec) != "method_not_allowed" {
 		t.Fatalf("health method = %d %s", rec.Code, rec.Body.String())
 	}
+	if rec.Header().Get("Allow") != http.MethodGet {
+		t.Fatalf("Allow = %q", rec.Header().Get("Allow"))
+	}
 
 	rec = request(t, h, http.MethodGet, "/", "")
 	if rec.Code != http.StatusOK {

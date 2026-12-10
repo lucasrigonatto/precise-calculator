@@ -1,14 +1,20 @@
 # Exact
 
-I wanted a calculator that can add 0.1 and 0.2 and get 0.3.
+Exact is a calculator that returns decimal strings. `0.1 + 0.2` is `0.3`.
 
-The page you see is only the keypad and a tape of what you just did. Every time a key needs a result, the browser sends the operands to a Go API as decimal strings and prints the string that comes back. Nothing on the page is calculated with JavaScript numbers, because those are binary floats and they get this wrong.
+The React app is the keypad and the tape. The Go service does the arithmetic. A key that needs a result sends one `POST`, with the operands as JSON strings. The page never evaluates a result with a JavaScript number, because those values are binary floats.
 
-Operations run as you type them. Pressing the next operator commits the one that is already waiting, so `1 + 2 × 3` is `(1 + 2) × 3`, which is 12. I kept it that way on purpose. An expression parser would hide the moment the request happens, and the interesting part of this project is that each key is one request.
+Execution is immediate. The next operator commits the operation already on screen, so `1 + 2 × 3` is `(1 + 2) × 3`. There is no expression parser and no operator precedence. That keeps each request visible: one key, one response, one line on the tape.
+
+## Requirements
+
+- Go 1.27.5 or newer
+- Node.js 22 or newer
+- Docker, only for the single-container run
 
 ## Run it
 
-You need Go 1.27.5 or newer, and Node.js 22. I use two processes in development so I can restart either one without touching the other.
+Use two terminals from the repository root.
 
 ```bash
 cd backend
@@ -21,40 +27,64 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The dev server forwards `/api` to http://localhost:8080, so the browser only talks to one origin.
+Open http://localhost:5173. Vite proxies `/api` to http://localhost:8080, so the browser talks to one origin.
 
-The API listens on port 8080. Override it with `PORT`. `CORS_ORIGIN` defaults to `http://localhost:5173`, which only matters if you open the API from another origin. Set `STATIC_DIR` to a built `frontend/dist` when you want this same process to serve the page.
+The API listens on `:8080`. Set `PORT` to change it. `CORS_ORIGIN` defaults to `http://localhost:5173` and matters only when the page is served from somewhere else.
 
-### One container
+To serve the built page from the API process, build the frontend first and point `STATIC_DIR` at `dist`. The path is relative to the directory where the server starts:
 
-The Dockerfile builds the UI, builds the API, and serves both on port 8080:
+```bash
+cd frontend
+npm run build
+
+cd ../backend
+STATIC_DIR=../frontend/dist go run ./cmd/server
+```
+
+Then open http://localhost:8080.
+
+### Docker
+
+The image builds the UI, builds the API, and serves both on port 8080.
 
 ```bash
 docker build -t precise-calculator .
 docker run --rm -p 8080:8080 precise-calculator
 ```
 
-Then open http://localhost:8080. I checked that the base image tags exist. I did not boot the container here, because Docker was not running on my machine.
+Open http://localhost:8080. The image was not executed in this environment, because the Docker daemon was not running. The Dockerfile is the supported way to run both processes together.
 
 ## Tests
 
-`make test` runs both suites. `make coverage` prints the coverage reports.
-
-If you want one side only:
+From the repository root:
 
 ```bash
-cd backend && go test ./... -count=1 -coverprofile=coverage.out
-go tool cover -func=coverage.out
-
-cd frontend && npm test
-npm run coverage
+make test
+make coverage
 ```
 
-`npm run build` is the production build of the page. I treat a failing build the same as a failing test.
+`make test` runs both suites. `make coverage` prints both reports.
+
+The same commands, one side at a time:
+
+```bash
+cd backend
+go test ./... -count=1 -coverprofile=coverage.out
+go tool cover -func=coverage.out
+
+cd frontend
+npm test
+npm run coverage
+npm run build
+```
+
+`npm run build` typechecks the page and produces `frontend/dist`.
 
 ## API
 
-Send `Content-Type: application/json`. `a` and `b` are strings. I reject JSON numbers on purpose: by the time the server sees `0.1` as a JSON number, the exact decimal is already gone.
+`Content-Type: application/json`. Operands are strings.
+
+A JSON number is rejected. Once `0.1` has been parsed as a JSON number, the exact decimal is already gone, and the server cannot recover it.
 
 ```bash
 curl -s http://localhost:8080/api/v1/health
@@ -77,57 +107,59 @@ curl -s http://localhost:8080/api/v1/divide \
 curl -s http://localhost:8080/api/v1/add \
   -H 'Content-Type: application/json' \
   -d '{"a":0.1,"b":0.2}'
-# 400, code invalid_number, asking for strings
+# 400 invalid_number — operands must be JSON strings
 ```
 
-Square root takes only `a`. A successful square root leaves `b` out of the JSON. The same error shape is used everywhere: `{ "error": { "code", "message" } }`.
+Square root takes only `a`. Its success response omits `b`. Every failure uses the same shape: `{ "error": { "code", "message" } }`.
 
-| Method and path | Body | What you get |
+| Method and path | Body | Result |
 | --- | --- | --- |
 | `GET /api/v1/health` | | `{ "status": "ok" }` |
 | `POST /api/v1/add` | `{ "a", "b" }` | Exact sum |
 | `POST /api/v1/subtract` | `{ "a", "b" }` | Exact difference |
 | `POST /api/v1/multiply` | `{ "a", "b" }` | Exact product |
-| `POST /api/v1/divide` | `{ "a", "b" }` | Quotient, rounded to 34 decimal places when it does not end sooner |
-| `POST /api/v1/power` | `{ "a", "b" }` | Exact for integer exponents. `0.5` and `-0.5` use the square root. Any other fraction is rejected |
+| `POST /api/v1/divide` | `{ "a", "b" }` | Quotient. Rounded to 34 decimal places when it does not terminate sooner |
+| `POST /api/v1/power` | `{ "a", "b" }` | Exact for an integer exponent. `0.5` and `-0.5` use the square root. Any other fraction is rejected |
 | `POST /api/v1/percent` | `{ "a", "b" }` | `a * b / 100` |
-| `POST /api/v1/sqrt` | `{ "a" }` | Square root. Sending `b` as well is `unexpected_operand` |
+| `POST /api/v1/sqrt` | `{ "a" }` | Square root. An extra `b` is `unexpected_operand` |
 
-The bodies are capped at 4 KiB, and a field the endpoint does not know is rejected. The codes you can get back are `invalid_number`, `out_of_range`, `division_by_zero`, `negative_square_root`, `invalid_power`, `unsupported_power`, `zero_to_negative`, `exponent_out_of_range`, `overflow`, `missing_operand`, `unexpected_operand`, `unknown_field`, `invalid_json`, `body_too_large`, and `unsupported_media_type`.
+Request bodies are limited to 4096 bytes. Unknown JSON fields are rejected.
 
-The same routes are written out in `backend/openapi.yaml`.
+Error codes: `invalid_number`, `out_of_range`, `division_by_zero`, `negative_square_root`, `invalid_power`, `unsupported_power`, `zero_to_negative`, `exponent_out_of_range`, `overflow`, `missing_operand`, `unexpected_operand`, `unknown_field`, `invalid_json`, `body_too_large`, `unsupported_media_type`, `method_not_allowed`, `not_found`, `internal`.
 
-## What I decided, and why
+`backend/openapi.yaml` describes the same contract.
 
-**Strings on the wire.** `shopspring/decimal` parses the string and the handler writes a string back. Add, subtract, multiply, and integer powers stay exact. I do not pass a value through `float64`.
+## Design decisions
 
-I tried `cockroachdb/apd` first. On Go 1.27.5 every coefficient came back as zero, so `0.1 + 0.2` was `0` and division by a parsed `4` looked like division by zero. I switched to shopspring/decimal v1.4.0 and locked the results in tests so that regression cannot sneak back.
+**Decimal strings.** `shopspring/decimal` v1.4.0 parses each operand, and the handler writes the result back as a string. Addition, subtraction, multiplication, and integer powers stay exact. Values do not pass through `float64`.
 
-**Rounding.** When a result does not come out even, I keep 34 digits after the decimal point and round half away from zero. `1/3` is 34 threes. `2/3` ends in 7, because the next digit was 6. Division works one digit past that, so the rounding has something to look at. If the plain digits would run past 48 characters, I print scientific notation instead of a wall of zeros.
+`cockroachdb/apd` was the first library tried. Under Go 1.27.5 its coefficient came back as zero, so `0.1 + 0.2` returned `0` and a parsed divisor of `4` behaved as division by zero. The implementation moved to shopspring/decimal, and the tests lock the strings that must come back.
 
-**How big a number can be.** An operand can be 128 characters and 34 significant digits, roughly from `1e-40` to `1e41`. An exponent has to sit between -1000 and 1000. Past that I would rather return an error than guess.
+**Rounding.** An inexact result keeps 34 digits after the decimal point and rounds half away from zero. `1/3` is 34 threes. `2/3` ends in 7, because the following digit is 6. Division computes one extra digit so that rounding can see it. A result whose plain form would exceed 48 characters is written in scientific notation.
 
-**Powers I will and will not do.** `0^0` is 1. I picked that because a calculator key has to do something, and I say so here instead of leaving it undefined. Zero to a negative power is an error. A negative base with a fractional exponent is an error. Fractions other than exactly `±0.5` are rejected. I did not want a logarithm quietly rounding the answer. `9^0.5` is exactly 3, because that path is the square root.
+**Limits.** An operand may be at most 128 characters and 34 significant digits, with magnitude roughly between `1e-40` and `1e41`. Exponents must be in `[-1000, 1000]`. Outside those bounds the API returns an error.
 
-**Square root** is Newton's method in decimal, then the same 34-place rounding. The tests pin the opening digits of `sqrt(2)`.
+**Powers.** `0^0` is defined as 1, which is the usual calculator convention, and it is stated here so the choice is not implicit. Zero to a negative power is an error. A negative base with a fractional exponent is an error. A fractional exponent other than exactly `±0.5` is rejected rather than approximated with a logarithm. `9^0.5` is `3`, because that path is the square root.
 
-**The percent key is not the same thing as the percent endpoint.** The endpoint is always `a * b / 100`. The keypad adds a habit people expect from a handheld calculator: after `+` or `−`, the number you typed is a rate of the left side. `200 + 10 %` then `=` is 220, because 10% of 200 is 20 and that 20 replaces what you typed. In every other situation `%` means "divide the number on screen by 100". If an operator is waiting and you have not typed a new number, `%` and `√` change the value already stored. `√` of a number you just typed keeps the operator that was waiting.
+**Square root.** Newton's method, in decimal, followed by the same 34-place rounding. The tests pin `sqrt(2)` to the prefix `1.41421356237309504880168872420969`.
 
-**Equals repeats the left side when you have not typed a right side.** `2 + =` is 4. Pressing the same operator again only changes which operator is armed. Pressing a different one evaluates what was waiting, then arms the new one.
+**Percent.** The endpoint is always `a * b / 100`. The keypad adds the convention of a handheld calculator. After `+` or `−`, a typed right-hand side is a rate of the left-hand side: `200 + 10 %` then `=` is `220`, because 10% of 200 is 20 and that 20 replaces the typed entry. In every other case `%` divides the number on screen by 100. If an operator is armed and no new digits have been typed, `%` and `√` update the stored value. `√` of a typed right-hand side keeps the pending operator.
 
-**Who remembers what.** The browser owns the digits you are typing, the sign, and the tape. The tape keeps the last 20 lines for this tab and forgets them on refresh. Click a line to drop that result back onto the screen. The server owns the arithmetic. Requests wait in a queue, so mashing keys cannot finish out of order. If something fails, the status line keeps the message until you type a digit or a decimal point. `AC` clears the calculation and leaves the tape alone.
+**Equals and chained operators.** `2 + =` repeats the left operand, so the result is `4`. Pressing the armed operator again replaces it and does not evaluate. Pressing a different operator evaluates the pending operation, then arms the new one.
 
-I left out accounts, saved history, and a full expression mode. Those would be a different product, and they would make the arithmetic harder to see.
+**Responsibilities.** The browser edits the entry, the sign, and the tape. The tape keeps the last 20 lines for the current tab, and clicking a line recalls that result. The server owns the arithmetic. Requests are queued, so a fast series of keys cannot finish out of order. An error stays on the status line until a digit or a decimal point starts a new entry. `AC` clears the calculation and keeps the tape.
 
-## Where to look
+Accounts, persisted history, and an algebraic expression mode are omitted. They would hide the request that each key makes.
+
+## Layout
 
 ```
 backend/cmd/server          process entrypoint
-backend/internal/calc       the arithmetic
-backend/internal/httpapi    JSON API, CORS, static files
-frontend/src/calculator     what each key does, before any HTTP
-frontend/src/api            the client that posts a string and reads a string
-frontend/src/components     the keypad and the tape
+backend/internal/calc       decimal arithmetic
+backend/internal/httpapi    JSON API, CORS, and static files
+frontend/src/calculator     keypad state, before any HTTP
+frontend/src/api            client: post a string, read a string
+frontend/src/components     keypad and tape
 ```
 
-The prompts I used are in [PROMPTS.md](PROMPTS.md).
+The prompts used to produce this repository are in [PROMPTS.md](PROMPTS.md).

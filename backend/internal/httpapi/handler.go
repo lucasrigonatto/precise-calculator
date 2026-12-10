@@ -41,6 +41,7 @@ func (h *Handler) register(mux *http.ServeMux) {
 
 func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET.")
 		return
 	}

@@ -274,7 +274,7 @@ export function Calculator({ client }: { client: CalculatorClient }) {
         <p className="tape-note">
           {state.pending
             ? `Next key continues ${operatorSymbol[state.pending]}.`
-            : 'Each key is sent on its own, so + runs before ×.'}
+            : 'Each key is one request, so + runs before ×.'}
         </p>
       </section>
     </div>
