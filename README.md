@@ -1,12 +1,12 @@
 # Exact
 
-Exact is a calculator that returns decimal strings. `0.1 + 0.2` is `0.3`.
+Exact is my submission for the Sezzle Junior Software Engineer assignment: a full-stack calculator. React draws the keypad and the tape. A Go service does the arithmetic. The page calls that API and renders the JSON it gets back. It does not calculate the result itself.
+
+The assignment asks for a frontend that consumes a backend, with the basic operations, careful input handling, tests, and a design a reviewer can follow. I kept the arithmetic on the server for that reason, and for a second one: a calculator that uses binary floats cannot add 0.1 and 0.2. Operands and results stay decimal strings from the key to the response, so `0.1 + 0.2` is `0.3`. Addition, subtraction, multiplication, and integer powers stay exact. Division, roots, and percentages are rounded on purpose, and the tests lock those strings.
+
+Each key that needs a result is one request. The next operator commits the operation already on screen, so `1 + 2 × 3` is `(1 + 2) × 3`. There is no expression parser. The tape shows one line per request, which makes the round trip easy to see.
 
 ![Exact, showing 0.1 + 0.2 = 0.3](docs/preview.png)
-
-The React app is the keypad and the tape. The Go service does the arithmetic. A key that needs a result sends one `POST`, with the operands as JSON strings. The page never evaluates a result with a JavaScript number, because those values are binary floats.
-
-Execution is immediate. The next operator commits the operation already on screen, so `1 + 2 × 3` is `(1 + 2) × 3`. There is no expression parser and no operator precedence. That keeps each request visible: one key, one response, one line on the tape.
 
 ## Requirements
 
