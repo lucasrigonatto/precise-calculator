@@ -147,6 +147,8 @@ Error codes: `invalid_number`, `out_of_range`, `division_by_zero`, `negative_squ
 
 **Equals and chained operators.** `2 + =` repeats the left operand, so the result is `4`. Pressing the armed operator again replaces it and does not evaluate. Pressing a different operator evaluates the pending operation, then arms the new one.
 
+**Visual system.** The page uses the colors Sezzle publishes for its brand: deep purple `#382757` for type, purple `#8333D4` for the operators, mint `#29D3A2` for the equals key and the rule under the title, and the soft peach and salmon for the secondary keys. The four-color mark is those same swatches. It is not the Sezzle logo, and the page does not present itself as a Sezzle product.
+
 **Responsibilities.** The browser edits the entry, the sign, and the tape. The tape keeps the last 20 lines for the current tab, and clicking a line recalls that result. The server owns the arithmetic. Requests are queued, so a fast series of keys cannot finish out of order. An error stays on the status line until a digit or a decimal point starts a new entry. `AC` clears the calculation and keeps the tape.
 
 Accounts, persisted history, and an algebraic expression mode are omitted. They would hide the request that each key makes.

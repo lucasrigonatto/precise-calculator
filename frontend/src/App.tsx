@@ -34,8 +34,18 @@ export default function App({ client }: { client?: CalculatorClient }) {
     <div className="page">
       <header className="top">
         <div>
-          <p className="eyebrow">Decimal arithmetic</p>
-          <h1>Exact</h1>
+          <div className="title-row">
+            <span className="mark" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <div>
+              <p className="eyebrow">Decimal arithmetic</p>
+              <h1>Exact</h1>
+            </div>
+          </div>
           <p className="lede">
             Results come from the API as decimal strings, so 0.1 + 0.2 is 0.3.
           </p>
