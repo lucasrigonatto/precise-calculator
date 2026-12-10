@@ -90,6 +90,14 @@ describe('Calculator', () => {
     expect(await screen.findByTestId('display')).toHaveTextContent('3')
   })
 
+  test('keeps accepting the keyboard after a click', async () => {
+    const user = userEvent.setup()
+    render(<Calculator client={client()} />)
+    await press(user, '1')
+    await user.keyboard('2+3{Enter}')
+    expect(await screen.findByTestId('display')).toHaveTextContent('15')
+  })
+
   test('200 + 10% equals 220', async () => {
     const user = userEvent.setup()
     render(<Calculator client={client()} />)

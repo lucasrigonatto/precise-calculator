@@ -76,7 +76,7 @@ paths:
           $ref: "#/components/responses/Error"
   /api/v1/percent:
     post:
-      summary: a percent of b, as a * b / 100
+      summary: Percent, computed as a * b / 100
       requestBody:
         $ref: "#/components/requestBodies/Binary"
       responses:

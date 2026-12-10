@@ -38,7 +38,7 @@ docker build -t precise-calculator .
 docker run --rm -p 8080:8080 precise-calculator
 ```
 
-Open http://localhost:8080. The image was not executed in the author's environment because the Docker daemon was not running. The Dockerfile is the build that CI does not replace.
+Open http://localhost:8080. The image was not run in this workspace because the Docker daemon was not available.
 
 ## Tests and coverage
 
@@ -90,7 +90,7 @@ curl -s http://localhost:8080/api/v1/add \
 | `POST /api/v1/add` | `{ "a", "b" }` | Exact |
 | `POST /api/v1/subtract` | `{ "a", "b" }` | Exact |
 | `POST /api/v1/multiply` | `{ "a", "b" }` | Exact |
-| `POST /api/v1/divide` | `{ "a", "b" }` | Rounded when the result is not finite in decimal |
+| `POST /api/v1/divide` | `{ "a", "b" }` | Rounded to 34 decimal places when the quotient does not terminate sooner |
 | `POST /api/v1/power` | `{ "a", "b" }` | Integer powers are exact. `b` of `0.5` or `-0.5` is a square root. Other fractional powers are rejected. |
 | `POST /api/v1/percent` | `{ "a", "b" }` | `a * b / 100` |
 | `POST /api/v1/sqrt` | `{ "a" }` | Extra `b` is `unexpected_operand` |
@@ -129,7 +129,7 @@ Error codes: `invalid_number`, `out_of_range`, `division_by_zero`, `negative_squ
 
 **Repeated equals.** `2 + =` repeats the left operand, so the result is `4`. Pressing an operator twice replaces the pending operator. Pressing a different operator evaluates the pending one, then arms the new one.
 
-**Who owns what.** The browser edits the entry, the sign, and the tape (last 20 lines, this tab only). The server does the arithmetic. Requests are queued so a fast series of keys cannot finish out of order. An error stays on the display until a digit starts a new entry. `AC` clears the calculation and keeps the tape.
+**Who owns what.** The browser edits the entry, the sign, and the tape (last 20 lines, this tab only). The server does the arithmetic. Requests are queued so a fast series of keys cannot finish out of order. The status line keeps an error until a digit or a decimal point starts a new entry. `AC` clears the calculation and keeps the tape.
 
 **Left out on purpose.** No accounts, no saved history, no algebraic mode, no general fractional powers.
 

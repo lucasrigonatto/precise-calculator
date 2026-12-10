@@ -176,6 +176,11 @@ export function Calculator({ client }: { client: CalculatorClient }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  function press(event: { currentTarget: HTMLButtonElement }, action: Action) {
+    event.currentTarget.blur()
+    void push(action)
+  }
+
   const status = state.error ?? (state.expression || state.caption || 'Ready')
   const size = state.display.length > 18 ? 'sm' : state.display.length > 12 ? 'md' : 'lg'
 
@@ -203,8 +208,8 @@ export function Calculator({ client }: { client: CalculatorClient }) {
                 className={`key tone-${key.tone}${key.span === 2 ? ' span-2' : ''}`}
                 aria-label={key.aria}
                 aria-pressed={key.armed ? pressed : undefined}
-                onClick={() => {
-                  void push(key.action)
+                onClick={(event) => {
+                  press(event, key.action)
                 }}
               >
                 {key.label}
@@ -223,8 +228,8 @@ export function Calculator({ client }: { client: CalculatorClient }) {
           <button
             type="button"
             className="text-button"
-            onClick={() => {
-              void push({ type: 'clearHistory' })
+            onClick={(event) => {
+              press(event, { type: 'clearHistory' })
             }}
           >
             Clear tape
@@ -236,7 +241,8 @@ export function Calculator({ client }: { client: CalculatorClient }) {
               key={demo.label}
               type="button"
               className="chip"
-              onClick={() => {
+              onClick={(event) => {
+                event.currentTarget.blur()
                 for (const action of demo.actions) void push(action)
               }}
             >
@@ -254,8 +260,8 @@ export function Calculator({ client }: { client: CalculatorClient }) {
                   type="button"
                   className="tape-row"
                   aria-label={`${entry.label} equals ${entry.result}. Use this result.`}
-                  onClick={() => {
-                    void push({ type: 'recall', value: entry.result })
+                  onClick={(event) => {
+                    press(event, { type: 'recall', value: entry.result })
                   }}
                 >
                   <span>{entry.label}</span>

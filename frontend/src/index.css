@@ -145,6 +145,8 @@ h1 {
 }
 
 .lcd-status {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--lcd-dim);
   font-family: var(--mono);
