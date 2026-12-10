@@ -37,8 +37,7 @@ export default function App({ client }: { client?: CalculatorClient }) {
           <p className="eyebrow">Decimal arithmetic</p>
           <h1>Exact</h1>
           <p className="lede">
-            The keypad edits the entry. The API does the arithmetic, in base 10, so 0.1 + 0.2 is
-            0.3.
+            You type. Go does the math in base 10, so 0.1 + 0.2 is 0.3.
           </p>
         </div>
         <p className={`status status-${health}`}>

@@ -1,16 +1,17 @@
 # Prompts
 
-The implementation was done in Cursor. The instruction was to treat the Sezzle take-home as a hiring submission: correctness, decimal precision, tests, and a UI a fintech reviewer can read. A later note asked to keep going and to make sure nothing in the uploaded repository fails.
+I built this in Cursor, and the assignment asked me to share the prompts along with the repository.
 
-The assignment pasted into that session said, in substance:
+I asked for a full-stack calculator I could submit to Sezzle: a React keypad in front of a Go API, decimal results I could trust, tests on both sides, and a page a reviewer could actually use. The bar I set was correctness first. A follow-up asked me to keep going, spend fewer tokens, and make sure the repository I pushed did not fail when someone else ran it. A later pass asked me to read it again, make the README sound like me, and explain the decisions instead of listing them.
 
-- Build a full-stack calculator. React (TypeScript preferred) in front, a REST API behind it. Go was the preferred backend.
-- Basic operations, plus exponentiation, square root, and percentage if they fit.
-- Validate input. Cover edge cases such as division by zero and invalid data. Return JSON.
-- Responsive UI, idiomatic code, unit tests and a coverage report for both layers.
-- README with setup, how to run both sides, API examples, and design decisions.
-- A Dockerfile that runs the frontend and the backend together was optional.
-- Spend the effort on correctness, clarity, and maintainability.
-- Push the repository and share the link together with the prompts that were used.
+The assignment itself asked for:
 
-No hidden system prompt is included here. The behavior above is what was asked for, and the README records the decisions made while building it.
+- React, TypeScript preferred, talking to a REST API. Go was the preferred backend.
+- The basic operations, and exponentiation, square root, and percentage if they fit.
+- Input validation, including division by zero and bad input, with JSON responses.
+- A responsive UI, idiomatic code, unit tests, and a coverage report for both layers.
+- A README with setup, how to run both sides, API examples, and the decisions I made.
+- An optional Dockerfile that runs the frontend and the backend together.
+- A public repository, plus these prompts.
+
+I am not pasting the hidden system prompt from the editor. What is above is what I asked for. The README is where I wrote down the choices I made while building it.
