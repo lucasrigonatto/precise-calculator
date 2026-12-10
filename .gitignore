@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage
+coverage/
+.gocache/
+.gotmp/
+*.exe
+*.cover
+backend/coverage.out
+.DS_Store
+*.local

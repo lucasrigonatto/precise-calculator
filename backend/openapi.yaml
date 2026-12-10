@@ -1,0 +1,171 @@
+openapi: 3.0.3
+info:
+  title: Exact calculator API
+  version: 1.0.0
+  description: |
+    Decimal arithmetic. Operands and results are strings so values such as
+    0.1 are not parsed as binary floats. Square root takes only `a`.
+    The other operations take `a` and `b`.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/health:
+    get:
+      summary: Liveness
+      responses:
+        "200":
+          description: The process is serving.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/v1/add:
+    post:
+      summary: Add
+      requestBody:
+        $ref: "#/components/requestBodies/Binary"
+      responses:
+        "200":
+          $ref: "#/components/responses/Result"
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/subtract:
+    post:
+      summary: Subtract
+      requestBody:
+        $ref: "#/components/requestBodies/Binary"
+      responses:
+        "200":
+          $ref: "#/components/responses/Result"
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/multiply:
+    post:
+      summary: Multiply
+      requestBody:
+        $ref: "#/components/requestBodies/Binary"
+      responses:
+        "200":
+          $ref: "#/components/responses/Result"
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/divide:
+    post:
+      summary: Divide
+      requestBody:
+        $ref: "#/components/requestBodies/Binary"
+      responses:
+        "200":
+          $ref: "#/components/responses/Result"
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/power:
+    post:
+      summary: Raise a to the power b
+      requestBody:
+        $ref: "#/components/requestBodies/Binary"
+      responses:
+        "200":
+          $ref: "#/components/responses/Result"
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/percent:
+    post:
+      summary: a percent of b, as a * b / 100
+      requestBody:
+        $ref: "#/components/requestBodies/Binary"
+      responses:
+        "200":
+          $ref: "#/components/responses/Result"
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/sqrt:
+    post:
+      summary: Square root of a
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [a]
+              additionalProperties: false
+              properties:
+                a:
+                  $ref: "#/components/schemas/Operand"
+      responses:
+        "200":
+          $ref: "#/components/responses/Result"
+        "400":
+          $ref: "#/components/responses/Error"
+components:
+  requestBodies:
+    Binary:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/BinaryRequest"
+  schemas:
+    Operand:
+      type: string
+      description: Decimal literal. Not a JSON number.
+      example: "0.1"
+    BinaryRequest:
+      type: object
+      required: [a, b]
+      additionalProperties: false
+      properties:
+        a:
+          $ref: "#/components/schemas/Operand"
+        b:
+          $ref: "#/components/schemas/Operand"
+          example: "0.2"
+    Result:
+      type: object
+      required: [operation, a, result]
+      properties:
+        operation:
+          type: string
+          example: add
+        a:
+          type: string
+          example: "0.1"
+        b:
+          type: string
+          example: "0.2"
+        result:
+          type: string
+          example: "0.3"
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: division_by_zero
+            message:
+              type: string
+              example: Cannot divide by zero.
+  responses:
+    Result:
+      description: The operation succeeded.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Result"
+    Error:
+      description: The operation was rejected.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
