@@ -2,6 +2,8 @@
 
 Exact is a calculator that returns decimal strings. `0.1 + 0.2` is `0.3`.
 
+![Exact, showing 0.1 + 0.2 = 0.3](docs/preview.png)
+
 The React app is the keypad and the tape. The Go service does the arithmetic. A key that needs a result sends one `POST`, with the operands as JSON strings. The page never evaluates a result with a JavaScript number, because those values are binary floats.
 
 Execution is immediate. The next operator commits the operation already on screen, so `1 + 2 × 3` is `(1 + 2) × 3`. There is no expression parser and no operator precedence. That keeps each request visible: one key, one response, one line on the tape.
@@ -52,7 +54,7 @@ docker build -t precise-calculator .
 docker run --rm -p 8080:8080 precise-calculator
 ```
 
-Open http://localhost:8080. The image was not executed in this environment, because the Docker daemon was not running. The Dockerfile is the supported way to run both processes together.
+Open http://localhost:8080. The container serves the page and the API together, and its health check calls `/api/v1/health`.
 
 ## Tests
 
